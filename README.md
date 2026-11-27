@@ -83,7 +83,7 @@ From those ledgers the lab derives the honest-strategy payoff dominance margin, 
 
 `mechanism-ui.js` renders the interactive payoff matrix, a bond-threshold sensitivity chart (five attack curves, the deterrence boundary and exact threshold markers), a per-protocol scoreboard, and the selected cell's escrow ledger. A Run Self-Tests panel proves twelve properties live in the browser: FIPS 180-4 SHA-256 known-answer vectors, conservation over 270 grid cells, payoff identities, threshold monotonicity or honestly reported windows, timeout-bounded liveness, CSV formula-injection escaping, tamper detection, strict `#escrow=` bookmark round-trips, ROI sign conventions and matrix shape. JSON, CSV and Markdown audit exports carry an unkeyed SHA-256 tamper-detection digest (not a signature) that the page can replay-verify.
 
-`headless-audit.mjs` is a zero-dependency Node script that drives a real headless Chromium over the DevTools protocol at 1440x900 and 390x844. The last run reported 31 checks, all passing: zero console errors, zero page errors, zero failed requests, external hosts limited to the pinned jsDelivr CDN, zero horizontal page overflow, and the matrix scrolling inside its own wrap on the phone viewport.
+`headless-audit.mjs` is a zero-dependency Node script that drives a real headless Chromium over the DevTools protocol at 1440x900 and 390x844. The last run reported 31 checks, all passing: zero console errors, zero page errors, zero failed requests, zero external hosts, zero horizontal page overflow, and the matrix scrolling inside its own wrap on the phone viewport.
 
 ## Verification & limits
 

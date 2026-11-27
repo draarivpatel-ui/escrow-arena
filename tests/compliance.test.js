@@ -102,6 +102,8 @@ test('COMPLIANCE 08: README and DEVPOST_UPGRADE report the same verified test to
   const m = readme.match(/(\d+) passing (?:unit )?tests/);
   assert.ok(m, 'README states a passing test count');
   assert.match(devpost, new RegExp('\\b' + m[1] + '\\b'), 'DEVPOST_UPGRADE repeats the same total');
+  assert.doesNotMatch(read('headless-audit.mjs'), /cdn\.jsdelivr\.net/, 'vendored-grid audit must not whitelist a CDN');
+  assert.match(readme + devpost, /zero external hosts/);
 });
 
 test('COMPLIANCE 09: README states the simulation boundary plainly', () => {

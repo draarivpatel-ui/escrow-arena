@@ -24,7 +24,7 @@ Actual result: **497 tests, 497 pass, 0 fail.**
 | `tests/mechanism.test.js` | 238 | Integer-cent conservation per matrix cell across the bond grid, payoff identities, ROI sign, deterrence thresholds and windows, liveness bounds, export checksums and codec |
 | `tests/mechanism-ui.test.js` | 50 | Lab markup, CSP and script order, matrix selection, SVG chart, controls, self-test panel, exports, bookmarking on the fake DOM |
 
-Headless Chromium audit (`node headless-audit.mjs`, real chrome-headless-shell over the DevTools protocol): **31 checks, 31 pass, 0 fail** at 1440x900 and 390x844. Zero console errors, zero page errors, zero failed requests, external hosts limited to the pinned jsDelivr CDN, zero horizontal page overflow, and the payoff matrix scrolls inside its own wrap (317 px) rather than overflowing the page on the phone viewport. Screenshots reviewed at both sizes.
+Headless Chromium audit (`node headless-audit.mjs`, real chrome-headless-shell over the DevTools protocol): **31 checks, 31 pass, 0 fail** at 1440x900 and 390x844. Zero console errors, zero page errors, zero failed requests, zero external hosts, zero horizontal page overflow, and the payoff matrix scrolls inside its own wrap (317 px) rather than overflowing the page on the phone viewport. Screenshots reviewed at both sizes.
 
 Note on the earlier split: the previous upgrade run reported 204 tests. The 235 mechanism and 50 mechanism-ui tests were new in that pass, giving 489; this hardening pass adds three evidence-validation tests and three mechanism boundary tests, giving 495.
 

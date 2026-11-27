@@ -37,7 +37,7 @@ function check(id, ok, detail) {
   console.log((ok ? 'PASS' : 'FAIL') + ' ' + id + (detail ? ' | ' + detail : ''));
 }
 
-const ALLOWED_HOSTS = new Set(['cdn.jsdelivr.net']);
+const ALLOWED_HOSTS = new Set();
 const profile = mkdtempSync(join(tmpdir(), 'ea-audit-'));
 let chrome = null;
 let ws = null;
@@ -136,7 +136,7 @@ async function main() {
     check(vp.name + ' page errors', pageErr.length === 0, pageErr.map((e) => String(e.params.exceptionDetails.text)).join('; '));
     check(vp.name + ' log errors', logErr.length === 0, logErr.map((e) => e.params.entry.text.slice(0, 120)).join('; '));
     check(vp.name + ' failed requests', reqFail.length === 0, reqFail.map((e) => (e.params.errorText + ' ' + (e.params.blockedReason || ''))).join('; '));
-    check(vp.name + ' external hosts limited to pinned CDN', badHosts.length === 0, 'external: ' + (external.length ? [...new Set(external.map((u) => new URL(u).host))].join(',') : 'none'));
+    check(vp.name + ' external hosts none', badHosts.length === 0, 'external: ' + (external.length ? [...new Set(external.map((u) => new URL(u).host))].join(',') : 'none'));
 
     const probe = await evaluate(sessionId, `JSON.stringify({
       overflowX: Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0) - window.innerWidth,
