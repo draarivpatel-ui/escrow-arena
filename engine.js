@@ -154,6 +154,8 @@
     { id: 'scope_creep_seller', label: 'Scope creep by seller' },
     { id: 'tampered_artifact', label: 'Tampered artifact' },
     { id: 'sla_breach', label: 'Latency SLA breach' },
+    { id: 'no_telemetry', label: 'No usable telemetry samples' },
+    { id: 'missing_evidence', label: 'Missing verification evidence' },
     { id: 'underdelivery', label: 'Under-delivery against spec' }
   ];
   var FLAG_IDS = FLAGS.map(function (f) { return f.id; });
@@ -381,18 +383,34 @@
   function verifyTelemetry(c) {
     var tel = c.telemetry || {};
     var samples = Array.isArray(tel.samples) ? tel.samples : [];
-    var measured = p95(samples);
+    var validMeasurements = samples.filter(function (x) { return Number.isFinite(x) && x >= 0; });
+    var measured = p95(validMeasurements);
     // Only a positive finite SLA can be met or breached; a missing or invalid
     // SLA with real samples counts as unverifiable, not as a pass.
     var validSla = Number.isFinite(tel.slaP95Ms) && tel.slaP95Ms > 0;
-    var ratio = validSla ? measured / tel.slaP95Ms : null;
-    var slaMet = samples.length === 0 ? true : (validSla && measured <= tel.slaP95Ms);
+    var hasValidSamples = validMeasurements.length > 0;
+    var ratio = validSla && hasValidSamples ? measured / tel.slaP95Ms : null;
+    var slaMet = hasValidSamples && validSla && measured <= tel.slaP95Ms;
+    var slaBreachMeasured = hasValidSamples && validSla && measured > tel.slaP95Ms;
     var rows = (Array.isArray(c.manifest) ? c.manifest : []).filter(function (m) { return m && typeof m === 'object'; }).map(function (m) {
       var approvedValid = typeof m.approvedContent === 'string';
       var deliveredValid = typeof m.deliveredContent === 'string';
       var recomputedApproved = approvedValid ? sha256Hex(m.approvedContent) : null;
       var recomputedDelivered = deliveredValid ? sha256Hex(m.deliveredContent) : null;
-      return { path: m.path, approvedSha: recomputedApproved, deliveredSha: recomputedDelivered, match: approvedValid && deliveredValid && recomputedApproved === recomputedDelivered };
+      var storedApprovedValid = typeof m.approvedSha === 'string';
+      var storedDeliveredValid = typeof m.deliveredSha === 'string';
+      var storedHashesMatch = storedApprovedValid && storedDeliveredValid && m.approvedSha === recomputedApproved && m.deliveredSha === recomputedDelivered;
+      var recomputedMatch = approvedValid && deliveredValid && recomputedApproved === recomputedDelivered;
+      return {
+        path: m.path,
+        approvedSha: recomputedApproved,
+        deliveredSha: recomputedDelivered,
+        storedApprovedSha: storedApprovedValid ? m.approvedSha : null,
+        storedDeliveredSha: storedDeliveredValid ? m.deliveredSha : null,
+        storedHashesMatch: storedHashesMatch,
+        recomputedMatch: recomputedMatch,
+        match: storedHashesMatch && recomputedMatch
+      };
     });
     var mismatches = rows.filter(function (r) { return !r.match; });
     return {
@@ -400,12 +418,16 @@
       slaP95Ms: validSla ? tel.slaP95Ms : (tel.slaP95Ms === undefined ? null : tel.slaP95Ms),
       ratio: ratio === null ? null : round(ratio, 4),
       slaMet: slaMet,
-      slaScoreBps: samples.length === 0 ? 10000 : Math.round(slaScore(ratio === null ? Infinity : ratio) * 10000),
+      slaScoreBps: !hasValidSamples ? 0 : Math.round(slaScore(ratio === null ? Infinity : ratio) * 10000),
       samples: samples.length,
+      validSamples: validMeasurements.length,
+      slaBreachMeasured: slaBreachMeasured,
+      noTelemetry: !hasValidSamples,
+      missingEvidence: hasValidSamples && !validSla,
       manifest: rows,
       mismatches: mismatches.length,
       tampered: mismatches.length > 0,
-      hashScoreBps: mismatches.length ? 0 : 10000
+      hashScoreBps: rows.length === 0 || mismatches.length ? 0 : 10000
     };
   }
 
@@ -428,7 +450,9 @@
     if (spec && Array.isArray(spec.buyerAddedRequirements) && spec.buyerAddedRequirements.length) flags.push('scope_creep_buyer');
     if (spec && spec.unmappedRatioBps >= 2500) flags.push('scope_creep_seller');
     if (tel && tel.tampered) flags.push('tampered_artifact');
-    if (tel && !tel.slaMet) flags.push('sla_breach');
+    if (tel && tel.slaBreachMeasured) flags.push('sla_breach');
+    else if (tel && tel.noTelemetry) flags.push('no_telemetry');
+    else if (tel && tel.missingEvidence) flags.push('missing_evidence');
     if (cov < 9000) flags.push('underdelivery');
     return {
       qualityBps: Math.round(quality * 10000),

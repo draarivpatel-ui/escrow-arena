@@ -422,3 +422,17 @@ test('DOM 45: print output strips dark header and code-block ink traps', () => {
   assert.match(css, /\.mcell\.pos\s*\{[^}]*border-color:\s*#b4283a/);
   assert.match(css, /\.mcell\.det\s*\{[^}]*border-color:\s*#0b7d57/);
 });
+
+test('DOM 46: the browser audit uses a fresh headless profile with muted audio and port zero', () => {
+  const src = fs.readFileSync(path.join(root, 'headless-audit.mjs'), 'utf8');
+  assert.match(src, /--headless=new/);
+  assert.match(src, /--mute-audio/);
+  assert.match(src, /--remote-debugging-port=0/);
+  assert.match(src, /mkdtempSync/);
+  assert.deepEqual(src.match(/--remote-debugging-port=\d+/g) || [], ['--remote-debugging-port=0']);
+  const shotSetup = src.indexOf('mkdirSync(shotDir');
+  const profileSetup = src.indexOf('mkdtempSync(join');
+  assert.notEqual(shotSetup, -1);
+  assert.notEqual(profileSetup, -1);
+  assert.ok(shotSetup < profileSetup, 'screenshot directory validation must happen before profile creation');
+});

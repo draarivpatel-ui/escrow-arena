@@ -515,3 +515,93 @@ test('Engine 64: the ledger is smaller before the tribunal convenes', () => {
   const c = caseById('cold-feet');
   assert.ok(E.buildLedger(c, null, null, null).length < E.buildLedger(c, E.runRuling(c, { captureBps: 5000 }), E.convene(c), { captureBps: 5000 }).length);
 });
+
+test('Engine 65: tribunal rejects corrupted stored manifest hashes', () => {
+  const digest = E.sha256Hex('same artifact');
+  const c = {
+    telemetry: { slaP95Ms: 500, samples: [100, 120, 140] },
+    manifest: [{ path: 'dist/app.tar', approvedContent: 'same artifact', deliveredContent: 'same artifact', approvedSha: digest, deliveredSha: digest }]
+  };
+  assert.equal(E.verifyTelemetry(c).tampered, false);
+  c.manifest[0].approvedSha = '0'.repeat(64);
+  c.manifest[0].deliveredSha = '0'.repeat(64);
+  const t = E.verifyTelemetry(c);
+  assert.equal(t.mismatches, 1);
+  assert.equal(t.tampered, true);
+  assert.equal(t.hashScoreBps, 0);
+});
+
+test('Engine 66: empty telemetry is unverifiable and earns no SLA credit', () => {
+  const digest = E.sha256Hex('same artifact');
+  const c = {
+    telemetry: { slaP95Ms: 500, samples: [] },
+    manifest: [{ path: 'dist/app.tar', approvedContent: 'same artifact', deliveredContent: 'same artifact', approvedSha: digest, deliveredSha: digest }]
+  };
+  const t = E.verifyTelemetry(c);
+  assert.equal(t.samples, 0);
+  assert.equal(t.slaMet, false);
+  assert.equal(t.slaScoreBps, 0);
+  assert.equal(t.hashScoreBps, 10000);
+});
+
+test('Engine 67: an empty manifest is unverifiable and earns no hash credit', () => {
+  const c = {
+    telemetry: { slaP95Ms: 500, samples: [100, 120, 140] },
+    manifest: []
+  };
+  const t = E.verifyTelemetry(c);
+  assert.equal(t.slaMet, true);
+  assert.equal(t.slaScoreBps, 10000);
+  assert.equal(t.mismatches, 0);
+  assert.equal(t.tampered, false);
+  assert.equal(t.hashScoreBps, 0);
+});
+
+function telemetryCase(samples) {
+  const digest = E.sha256Hex('same artifact');
+  return {
+    telemetry: { slaP95Ms: 500, samples: samples },
+    manifest: [{ path: 'dist/app.tar', approvedContent: 'same artifact', deliveredContent: 'same artifact', approvedSha: digest, deliveredSha: digest }],
+    disputed: { amountCents: 1000 },
+    log: [],
+    claim: {}
+  };
+}
+
+function cleanSpec() {
+  return { coverageBps: 10000, buyerAddedRequirements: [], unmappedRatioBps: 0 };
+}
+
+test('Engine 68: invalid telemetry samples earn no SLA credit and are not a measured breach', () => {
+  const c = telemetryCase([-1]);
+  const t = E.verifyTelemetry(c);
+  assert.equal(t.samples, 1);
+  assert.equal(t.validSamples, 0);
+  assert.equal(t.slaMet, false);
+  assert.equal(t.slaScoreBps, 0);
+  assert.equal(t.slaBreachMeasured, false);
+  const flags = E.calculateSettlement(c, cleanSpec(), t).flags;
+  assert.equal(flags.includes('sla_breach'), false);
+  assert.ok(flags.includes('no_telemetry'));
+});
+
+test('Engine 69: empty telemetry is missing evidence while a measured excess is an SLA breach', () => {
+  const empty = telemetryCase([]);
+  const emptyTelemetry = E.verifyTelemetry(empty);
+  assert.equal(emptyTelemetry.samples, 0);
+  assert.equal(emptyTelemetry.validSamples, 0);
+  assert.equal(emptyTelemetry.slaMet, false);
+  assert.equal(emptyTelemetry.slaScoreBps, 0);
+  assert.equal(emptyTelemetry.slaBreachMeasured, false);
+  const emptyFlags = E.calculateSettlement(empty, cleanSpec(), emptyTelemetry).flags;
+  assert.equal(emptyFlags.includes('sla_breach'), false);
+  assert.ok(emptyFlags.includes('no_telemetry'));
+
+  const slow = telemetryCase([900]);
+  const slowTelemetry = E.verifyTelemetry(slow);
+  assert.equal(slowTelemetry.validSamples, 1);
+  assert.equal(slowTelemetry.slaBreachMeasured, true);
+  const slowFlags = E.calculateSettlement(slow, cleanSpec(), slowTelemetry).flags;
+  assert.ok(slowFlags.includes('sla_breach'));
+  assert.equal(slowFlags.includes('no_telemetry'), false);
+});

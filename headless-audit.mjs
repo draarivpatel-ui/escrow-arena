@@ -4,13 +4,15 @@
  * dependencies (Node built-in WebSocket). Checks at 1440x900 and 390x844:
  * console errors, page exceptions, failed or unexpected external requests,
  * horizontal overflow, and the lab self-test bundle running live in the
- * browser. Writes a screenshot per viewport to /tmp.
+ * browser. Writes a screenshot per viewport to the system temporary directory
+ * unless ESCROW_AUDIT_SHOT_DIR selects another output directory.
  *
  * Usage: node headless-audit.mjs
  *   CHROME_BIN overrides the browser binary path.
+ *   ESCROW_AUDIT_SHOT_DIR overrides the screenshot output directory.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +40,8 @@ function check(id, ok, detail) {
 }
 
 const ALLOWED_HOSTS = new Set();
+const shotDir = process.env.ESCROW_AUDIT_SHOT_DIR || tmpdir();
+mkdirSync(shotDir, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), 'ea-audit-'));
 let chrome = null;
 let ws = null;
@@ -74,7 +78,7 @@ async function evaluate(sessionId, expression) {
 
 async function main() {
   chrome = spawn(chromeBin, [
-    '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--remote-debugging-port=0', '--user-data-dir=' + profile,
     '--hide-scrollbars', 'about:blank'
   ], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -111,8 +115,8 @@ async function main() {
   for (const dom of ['Runtime', 'Page', 'Network', 'Log']) await send(dom + '.enable', {}, sessionId);
 
   const viewports = [
-    { name: '1440x900', width: 1440, height: 900, mobile: false, shot: '/tmp/escrow-arena-1440.png' },
-    { name: '390x844', width: 390, height: 844, mobile: true, shot: '/tmp/escrow-arena-390.png' }
+    { name: '1440x900', width: 1440, height: 900, mobile: false, shot: join(shotDir, 'escrow-arena-1440.png') },
+    { name: '390x844', width: 390, height: 844, mobile: true, shot: join(shotDir, 'escrow-arena-390.png') }
   ];
 
   for (const vp of viewports) {
