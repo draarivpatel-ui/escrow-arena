@@ -2,7 +2,7 @@
 
 An AI milestone escrow and dispute tribunal game, with a PayPal sandbox request studio and an audit ledger.
 
-Live demo: https://aariv.me/escrow-arena/
+Live demo: https://aariv.xyz/escrow-arena/
 
 You play the arbiter. A contract has three milestones. The middle one is in dispute. You read the evidence (git diff against the spec, raw latency samples, SHA-256 artifact manifests, the buyer and seller message log), optionally convene a three-agent AI tribunal, and set a capture and refund split in basis points. The app then builds the PayPal request payloads for your ruling and runs them through a deterministic sandbox simulator.
 
