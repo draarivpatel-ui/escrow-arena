@@ -49,7 +49,8 @@ test('DOM 01: doctype, lang, charset and viewport are present', () => {
 test('DOM 02: title, description and social tags are descriptive', () => {
   assert.match(html, /<title>EscrowArena[^<]{20,}<\/title>/);
   assert.match(html, /<meta name="description" content="[^"]{80,}">/);
-  assert.match(html, /property="og:url" content="https:\/\/aariv\.me\/escrow-arena\/"/);
+  assert.match(html, /property="og:url" content="https:\/\/aariv\.xyz\/escrow-arena\/"/);
+  assert.match(html, /property="og:image" content="https:\/\/aariv\.xyz\/escrow-arena\/docs\/og-preview\.png"/);
   assert.match(html, /name="twitter:card"/);
 });
 
